@@ -748,24 +748,42 @@ export default function App() {
           />
 
           <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={handleExport}
-              title="Eksportuj bazę (JSON)"
-              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 text-xs font-medium rounded-md border border-[#2a3549] bg-[#141a25] text-[#c5d0df] hover:border-amber-500/50 hover:text-[#eef2f6] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              <Download className="w-3.5 h-3.5 shrink-0" />
-              <span className="hidden md:inline">Eksportuj bazę (JSON)</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              title="Importuj bazę (JSON)"
-              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 text-xs font-medium rounded-md border border-[#2a3549] bg-[#141a25] text-[#c5d0df] hover:border-amber-500/50 hover:text-[#eef2f6] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              <Upload className="w-3.5 h-3.5 shrink-0" />
-              <span className="hidden md:inline">Importuj bazę (JSON)</span>
-            </button>
+            <div className="relative group shrink-0">
+              <button
+                type="button"
+                onClick={handleExport}
+                title="Eksport JSON — pobierz kopię bazy"
+                aria-label="Eksport JSON"
+                className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 text-xs font-medium rounded-md border border-[#2a3549] bg-[#141a25] text-[#c5d0df] hover:border-amber-500/50 hover:text-[#eef2f6] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <Download className="w-3.5 h-3.5 shrink-0" />
+                <span className="hidden sm:inline">Eksport JSON</span>
+              </button>
+              <span
+                role="tooltip"
+                className="sm:hidden pointer-events-none absolute right-0 top-full mt-1.5 z-40 rounded-md border border-[#313f57] bg-[#171e2b] px-2.5 py-1 text-[11px] font-medium text-[#eef2f6] shadow-xl whitespace-nowrap opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity"
+              >
+                Eksport JSON
+              </span>
+            </div>
+            <div className="relative group shrink-0">
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                title="Import JSON — wczytaj bazę z pliku"
+                aria-label="Import JSON"
+                className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 text-xs font-medium rounded-md border border-[#2a3549] bg-[#141a25] text-[#c5d0df] hover:border-amber-500/50 hover:text-[#eef2f6] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <Upload className="w-3.5 h-3.5 shrink-0" />
+                <span className="hidden sm:inline">Import JSON</span>
+              </button>
+              <span
+                role="tooltip"
+                className="sm:hidden pointer-events-none absolute right-0 top-full mt-1.5 z-40 rounded-md border border-[#313f57] bg-[#171e2b] px-2.5 py-1 text-[11px] font-medium text-[#eef2f6] shadow-xl whitespace-nowrap opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity"
+              >
+                Import JSON
+              </span>
+            </div>
             <input
               ref={fileInputRef}
               type="file"
@@ -931,15 +949,41 @@ export default function App() {
       )}
 
       {/* Import JSON Confirmation Modal */}
-      {importState && (
-        <ImportModal
-          pendingDb={importState.db}
-          fileName={importState.fileName}
-          onMerge={handleImportMerge}
-          onReplace={handleImportReplace}
-          onClose={() => setImportState(null)}
-        />
-      )}
+      {importState && (() => {
+        const currentFilIds = new Set(db.filaments.map((f) => f.id));
+        const currentFilNames = new Set(
+          db.filaments
+            .map((f) => String(f.values.name || '').trim().toLowerCase())
+            .filter(Boolean)
+        );
+        const currentProcIds = new Set(db.processes.map((p) => p.id));
+        const currentProcNames = new Set(
+          db.processes.map((p) => p.name.trim().toLowerCase()).filter(Boolean)
+        );
+
+        const matchingFilamentCount = importState.db.filaments.filter((f) => {
+          const filName = String(f.values.name || '').trim().toLowerCase();
+          return currentFilIds.has(f.id) || (filName.length > 0 && currentFilNames.has(filName));
+        }).length;
+        const matchingProcessCount = importState.db.processes.filter((p) => {
+          const procName = p.name.trim().toLowerCase();
+          return currentProcIds.has(p.id) || (procName.length > 0 && currentProcNames.has(procName));
+        }).length;
+
+        return (
+          <ImportModal
+            pendingDb={importState.db}
+            fileName={importState.fileName}
+            currentFilamentCount={db.filaments.length}
+            currentProcessCount={db.processes.length}
+            matchingFilamentCount={matchingFilamentCount}
+            matchingProcessCount={matchingProcessCount}
+            onMerge={handleImportMerge}
+            onReplace={handleImportReplace}
+            onClose={() => setImportState(null)}
+          />
+        );
+      })()}
 
       {/* Subtle Toast */}
       {toast && (
